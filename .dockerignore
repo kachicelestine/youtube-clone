@@ -1,0 +1,46 @@
+# ── Version control ───────────────────────────────────────────────────────────
+.git
+.gitignore
+.gitattributes
+
+# ── Node / Bun ────────────────────────────────────────────────────────────────
+node_modules
+.pnpm-store
+
+# ── Next.js build artefacts ───────────────────────────────────────────────────
+.next
+out
+
+# ── Environment files (never bake secrets into an image) ─────────────────────
+.env
+.env.local
+.env.*.local
+
+# ── Editor / IDE ──────────────────────────────────────────────────────────────
+.vscode
+.idea
+*.swp
+*.swo
+
+# ── OS artefacts ──────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Docker files themselves (no inception) ────────────────────────────────────
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# ── CI / tooling ──────────────────────────────────────────────────────────────
+.github
+.husky
+
+# ── Logs & coverage ───────────────────────────────────────────────────────────
+*.log
+coverage
+.nyc_output
+
+# ── Docs & meta (not needed inside the image) ─────────────────────────────────
+*.md
+!README.md
+Makefile

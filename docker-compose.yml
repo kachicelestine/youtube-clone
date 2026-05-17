@@ -1,0 +1,63 @@
+name: new-tube
+
+# Production compose — runs the pre-built, standalone Next.js image.
+#
+# All backing services (Neon, Upstash, Clerk, Mux, UploadThing, OpenAI) are
+# managed externally; no local infrastructure is declared here.
+#
+# Usage:
+#   docker compose build          # build the image
+#   docker compose up -d          # start detached
+#   docker compose logs -f app    # tail logs
+#
+# Required before first run:
+#   cp .env.example .env.local    # then fill in every value
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+      # NEXT_PUBLIC_* vars are inlined at compile time; pass them here so the
+      # builder stage receives them without baking secrets into the image spec.
+      args:
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}
+    image: new-tube:latest
+    container_name: new-tube-app
+
+    ports:
+      - "${PORT:-3000}:3000"
+
+    # Runtime secrets — read from .env.local on the host, never in the image.
+    env_file:
+      - .env.local
+
+    restart: unless-stopped
+
+    # Healthcheck mirrors the HEALTHCHECK directive in the Dockerfile.
+    # Compose uses this to gate depends_on conditions if you add more services.
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+    networks:
+      - new-tube-net
+
+    # Cap resources to prevent a runaway container from starving the host.
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1g
+        reservations:
+          cpus: "0.25"
+          memory: 256m
+
+networks:
+  new-tube-net:
+    driver: bridge

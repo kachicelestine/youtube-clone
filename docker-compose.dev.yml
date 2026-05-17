@@ -1,0 +1,61 @@
+name: new-tube-dev
+
+# Development compose — hot-reload via `next dev`.
+#
+# How volumes work:
+#   /app          ← bind-mounted from host (live source edits reflected instantly)
+#   /app/node_modules  ← anonymous volume pinned to the image layer
+#   /app/.next         ← anonymous volume so the build cache persists across
+#                         container restarts without polluting the host tree
+#
+# Usage:
+#   docker compose -f docker-compose.dev.yml up
+#   docker compose -f docker-compose.dev.yml down -v   # also wipe named volumes
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    image: new-tube:dev
+    container_name: new-tube-dev
+
+    ports:
+      - "${PORT:-3000}:3000"
+
+    env_file:
+      - .env.local
+
+    environment:
+      NODE_ENV: development
+
+    volumes:
+      # Live source mount — edits on the host appear immediately inside the
+      # container (Next.js HMR picks them up).
+      - .:/app
+
+      # Pin node_modules to the image layer so the host mount above does not
+      # shadow the bun install that ran during `docker build`.
+      - new-tube-dev-modules:/app/node_modules
+
+      # Persist the Next.js incremental build cache across restarts so cold
+      # starts after `docker compose down / up` stay fast.
+      - new-tube-dev-next:/app/.next
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+    networks:
+      - new-tube-dev-net
+
+volumes:
+  new-tube-dev-modules:
+  new-tube-dev-next:
+
+networks:
+  new-tube-dev-net:
+    driver: bridge
